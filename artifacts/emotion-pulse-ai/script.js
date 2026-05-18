@@ -148,12 +148,9 @@ function onEmotionChange(emotion, expressions) {
 
 /* ── Face API ───────────────────────────────────────────── */
 async function loadModels() {
-  emotionText.innerText = "Loading models...";
-  await Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-    faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
-  ]);
+  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
 }
 
 async function startCamera() {
