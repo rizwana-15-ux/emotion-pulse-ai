@@ -1,0 +1,15 @@
+body {
+  margin: 0;
+  background: #0f172a;
+  font-family: Arial, sans-serif;
+  color: white;
+  text-align: center;
+}
+.container { padding-top: 30px; }
+h1 { font-size: 2rem; }
+.video-box { position: relative; width: 700px; margin: auto; }
+video { width: 100%; border-radius: 20px; border: 3px solid cyan; }
+#emotionText {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); padding: 12px 25px; border-radius: 12px; font-size: 1.4rem;
+}
