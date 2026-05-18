@@ -1,18 +1,21 @@
-const video = document.getElementById("video");
+const video       = document.getElementById("video");
 const emotionText = document.getElementById("emotionText");
 
 const MODEL_URL = "/models";
 
 const EMOTION_LABELS = {
-  happy: "😊 Happy",
-  sad: "😢 Sad",
-  angry: "😠 Angry",
-  fearful: "😨 Fearful",
+  happy:     "😊 Happy",
+  sad:       "😢 Sad",
+  angry:     "😠 Angry",
+  fearful:   "😨 Fearful",
   disgusted: "🤢 Disgusted",
   surprised: "😮 Surprised",
-  neutral: "😐 Neutral",
+  neutral:   "😐 Neutral",
 };
 
+const STATS_EMOTIONS = ["happy", "sad", "angry", "surprised", "neutral", "fearful", "disgusted"];
+
+/* ── Audio ─────────────────────────────────────────────── */
 let audioCtx = null;
 
 function getAudioContext() {
@@ -21,8 +24,8 @@ function getAudioContext() {
 }
 
 function playTone(frequency, type, duration, gainValue = 0.4, startTime = 0) {
-  const ctx = getAudioContext();
-  const osc = ctx.createOscillator();
+  const ctx  = getAudioContext();
+  const osc  = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -35,8 +38,8 @@ function playTone(frequency, type, duration, gainValue = 0.4, startTime = 0) {
 }
 
 function playGlide(startFreq, endFreq, type, duration, gainValue = 0.35) {
-  const ctx = getAudioContext();
-  const osc = ctx.createOscillator();
+  const ctx  = getAudioContext();
+  const osc  = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -50,62 +53,60 @@ function playGlide(startFreq, endFreq, type, duration, gainValue = 0.35) {
 }
 
 const EMOTION_SOUNDS = {
-  happy() {
-    // Bright ascending C major arpeggio: C5 → E5 → G5 → C6
-    [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36]].forEach(([freq, t]) =>
-      playTone(freq, "sine", 0.35, 0.4, t)
-    );
-  },
-  sad() {
-    // Slow descending A minor: A4 → F4 → C4
-    [[440, 0], [349, 0.3], [262, 0.65]].forEach(([freq, t]) =>
-      playTone(freq, "sine", 0.55, 0.3, t)
-    );
-  },
-  surprised() {
-    // Quick upward glide — synth "pop"
-    playGlide(200, 1200, "sine", 0.25, 0.45);
-    setTimeout(() => playTone(1200, "sine", 0.18, 0.25), 260);
-  },
-  angry() {
-    // Harsh buzzing sawtooth burst
-    playTone(110, "sawtooth", 0.15, 0.5);
-    setTimeout(() => playTone(165, "sawtooth", 0.15, 0.15), 160);
-    setTimeout(() => playTone(110, "sawtooth", 0.15, 0.15), 300);
-  },
-  fearful() {
-    // Trembling low pulse
-    [0, 0.08, 0.16, 0.24, 0.32].forEach((t) =>
-      playTone(180, "sine", 0.07, 0.28, t)
-    );
-  },
-  disgusted() {
-    // Descending dissonant pair
-    playTone(320, "triangle", 0.35, 0.35);
-    setTimeout(() => playTone(210, "triangle", 0.35, 0.35), 200);
-    setTimeout(() => playTone(150, "sawtooth", 0.2, 0.3), 400);
-  },
-  neutral() {
-    // Soft single mid-tone ping
-    playTone(440, "sine", 0.4, 0.25);
-  },
+  happy()     { [[523,0],[659,0.12],[784,0.24],[1047,0.36]].forEach(([f,t]) => playTone(f,"sine",0.35,0.4,t)); },
+  sad()       { [[440,0],[349,0.3],[262,0.65]].forEach(([f,t]) => playTone(f,"sine",0.55,0.3,t)); },
+  surprised() { playGlide(200,1200,"sine",0.25,0.45); setTimeout(()=>playTone(1200,"sine",0.18,0.25),260); },
+  angry()     { playTone(110,"sawtooth",0.15,0.5); setTimeout(()=>playTone(165,"sawtooth",0.15,0.15),160); setTimeout(()=>playTone(110,"sawtooth",0.15,0.15),300); },
+  fearful()   { [0,0.08,0.16,0.24,0.32].forEach(t=>playTone(180,"sine",0.07,0.28,t)); },
+  disgusted() { playTone(320,"triangle",0.35,0.35); setTimeout(()=>playTone(210,"triangle",0.35,0.35),200); setTimeout(()=>playTone(150,"sawtooth",0.2,0.3),400); },
+  neutral()   { playTone(440,"sine",0.4,0.25); },
 };
 
-let lastEmotion = null;
+/* ── Theme ─────────────────────────────────────────────── */
+const THEME_CLASSES = Object.keys(EMOTION_LABELS).map(e => `theme-${e}`);
 
-function playEmotionSound(emotion) {
-  if (emotion === lastEmotion) return;
-  lastEmotion = emotion;
-  const fn = EMOTION_SOUNDS[emotion];
-  if (fn) {
-    try {
-      fn();
-    } catch (e) {
-      console.error("Audio error:", e);
-    }
-  }
+function applyTheme(emotion) {
+  document.body.classList.remove(...THEME_CLASSES);
+  document.body.classList.add(`theme-${emotion}`);
 }
 
+/* ── Stats bars ────────────────────────────────────────── */
+function updateStats(expressions) {
+  STATS_EMOTIONS.forEach(emotion => {
+    const pct   = Math.round((expressions[emotion] || 0) * 100);
+    const bar   = document.getElementById(`bar-${emotion}`);
+    const label = document.getElementById(`pct-${emotion}`);
+    if (bar)   bar.style.width   = `${pct}%`;
+    if (label) label.textContent = `${pct}%`;
+  });
+}
+
+function clearStats() {
+  STATS_EMOTIONS.forEach(emotion => {
+    const bar   = document.getElementById(`bar-${emotion}`);
+    const label = document.getElementById(`pct-${emotion}`);
+    if (bar)   bar.style.width   = "0%";
+    if (label) label.textContent = "0%";
+  });
+}
+
+/* ── Emotion state ─────────────────────────────────────── */
+let lastEmotion = null;
+
+function onEmotionChange(emotion, expressions) {
+  emotionText.innerText = EMOTION_LABELS[emotion] || emotion;
+  updateStats(expressions);
+
+  if (emotion === lastEmotion) return;
+  lastEmotion = emotion;
+
+  applyTheme(emotion);
+
+  const fn = EMOTION_SOUNDS[emotion];
+  if (fn) { try { fn(); } catch (e) { console.error("Audio error:", e); } }
+}
+
+/* ── Face API ──────────────────────────────────────────── */
 async function loadModels() {
   emotionText.innerText = "Loading models...";
   await Promise.all([
@@ -119,7 +120,7 @@ async function startCamera() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true });
     video.srcObject = stream;
-    await new Promise((resolve) => (video.onloadedmetadata = resolve));
+    await new Promise(resolve => (video.onloadedmetadata = resolve));
     emotionText.innerText = "Detecting Emotion...";
   } catch (error) {
     console.error(error);
@@ -135,22 +136,26 @@ function getTopEmotion(expressions) {
 function runDetection() {
   setInterval(async () => {
     if (video.readyState < 2) return;
+
     const detections = await faceapi
       .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
       .withFaceExpressions();
 
     if (detections.length === 0) {
       emotionText.innerText = "No face detected";
+      clearStats();
+      document.body.classList.remove(...THEME_CLASSES);
       lastEmotion = null;
       return;
     }
 
-    const [emotion] = getTopEmotion(detections[0].expressions);
-    emotionText.innerText = EMOTION_LABELS[emotion] || emotion;
-    playEmotionSound(emotion);
+    const expressions = detections[0].expressions;
+    const [emotion]   = getTopEmotion(expressions);
+    onEmotionChange(emotion, expressions);
   }, 200);
 }
 
+/* ── Boot ──────────────────────────────────────────────── */
 (async () => {
   await loadModels();
   await startCamera();

@@ -1,15 +1,147 @@
+/* ── Base ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
   margin: 0;
-  background: #0f172a;
+  background-color: #0f172a;
   font-family: Arial, sans-serif;
   color: white;
   text-align: center;
+  transition: background-color 0.7s ease;
 }
-.container { padding-top: 30px; }
-h1 { font-size: 2rem; }
-.video-box { position: relative; width: 700px; margin: auto; }
-video { width: 100%; border-radius: 20px; border: 3px solid cyan; }
+
+/* ── Emotion Themes ───────────────────────────────────── */
+body.theme-happy    { background-color: #3b2a00; }
+body.theme-sad      { background-color: #0d1b2e; }
+body.theme-surprised{ background-color: #1a0030; }
+body.theme-angry    { background-color: #2a0000; }
+body.theme-fearful  { background-color: #0a0a1a; }
+body.theme-disgusted{ background-color: #0c1a0a; }
+body.theme-neutral  { background-color: #0f172a; }
+
+/* ── Layout ───────────────────────────────────────────── */
+.container { padding: 28px 20px; }
+
+h1 { font-size: 2rem; margin-bottom: 24px; letter-spacing: 1px; }
+h2 { font-size: 1.15rem; margin: 0 0 20px; opacity: 0.85; letter-spacing: 0.5px; }
+
+.main-layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+/* ── Video Box ────────────────────────────────────────── */
+.video-box {
+  position: relative;
+  width: 560px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+video {
+  width: 100%;
+  border-radius: 20px;
+  border: 3px solid cyan;
+  display: block;
+  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+/* per-emotion video border + glow */
+body.theme-happy     video { border-color: #fbbf24; box-shadow: 0 0 24px 6px #fbbf2488; }
+body.theme-sad       video { border-color: #4a6fa5; box-shadow: 0 0 14px 3px #4a6fa544; }
+body.theme-surprised video { border-color: #d946ef; box-shadow: 0 0 24px 8px #d946ef99; animation: neon-pulse 0.8s ease-in-out infinite alternate; }
+body.theme-angry     video { border-color: #ef4444; box-shadow: 0 0 20px 6px #ef444488; animation: angry-flash 0.45s ease-in-out infinite alternate; }
+body.theme-fearful   video { border-color: #6366f1; box-shadow: 0 0 14px 3px #6366f155; }
+body.theme-disgusted video { border-color: #22c55e; box-shadow: 0 0 14px 3px #22c55e44; }
+body.theme-neutral   video { border-color: cyan;    box-shadow: 0 0 14px 3px #00ffff33; }
+
+@keyframes neon-pulse {
+  from { box-shadow: 0 0 16px 4px #d946ef88; }
+  to   { box-shadow: 0 0 36px 12px #d946efcc; }
+}
+@keyframes angry-flash {
+  from { box-shadow: 0 0 10px 3px #ef444466; border-color: #ef4444; }
+  to   { box-shadow: 0 0 32px 10px #ef4444cc; border-color: #fca5a5; }
+}
+
 #emotionText {
-  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-  background: rgba(0,0,0,0.6); padding: 12px 25px; border-radius: 12px; font-size: 1.4rem;
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.65);
+  padding: 10px 22px;
+  border-radius: 12px;
+  font-size: 1.35rem;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+  transition: color 0.5s ease;
+}
+
+/* ── Stats Panel ──────────────────────────────────────── */
+.stats-panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 22px 26px;
+  width: 300px;
+  max-width: 100%;
+  backdrop-filter: blur(6px);
+  text-align: left;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-row:last-child { margin-bottom: 0; }
+
+.stat-label {
+  width: 102px;
+  font-size: 0.88rem;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.bar-track {
+  flex: 1;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  transition: width 0.25s ease, background-color 0.4s ease;
+}
+
+/* bar colours */
+.bar-fill.happy     { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.bar-fill.sad       { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.bar-fill.angry     { background: linear-gradient(90deg, #dc2626, #ef4444); }
+.bar-fill.surprised { background: linear-gradient(90deg, #a21caf, #d946ef); }
+.bar-fill.neutral   { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+.bar-fill.fearful   { background: linear-gradient(90deg, #4f46e5, #818cf8); }
+.bar-fill.disgusted { background: linear-gradient(90deg, #15803d, #4ade80); }
+
+.stat-pct {
+  width: 36px;
+  font-size: 0.8rem;
+  text-align: right;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 620px) {
+  .video-box { width: 100%; }
+  .stats-panel { width: 100%; }
 }

@@ -11,9 +11,72 @@
 <body>
   <div class="container">
     <h1>🤖 Emotion Pulse AI</h1>
-    <div class="video-box">
-      <video id="video" autoplay muted></video>
-      <div id="emotionText">Detecting Emotion...</div>
+
+    <div class="main-layout">
+      <div class="video-box">
+        <video id="video" autoplay muted></video>
+        <div id="emotionText">Detecting Emotion...</div>
+      </div>
+
+      <div class="stats-panel">
+        <h2>Live Emotion Stats</h2>
+
+        <div class="stat-row">
+          <span class="stat-label">😊 Happy</span>
+          <div class="bar-track">
+            <div class="bar-fill happy" id="bar-happy"></div>
+          </div>
+          <span class="stat-pct" id="pct-happy">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">😢 Sad</span>
+          <div class="bar-track">
+            <div class="bar-fill sad" id="bar-sad"></div>
+          </div>
+          <span class="stat-pct" id="pct-sad">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">😠 Angry</span>
+          <div class="bar-track">
+            <div class="bar-fill angry" id="bar-angry"></div>
+          </div>
+          <span class="stat-pct" id="pct-angry">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">😮 Surprised</span>
+          <div class="bar-track">
+            <div class="bar-fill surprised" id="bar-surprised"></div>
+          </div>
+          <span class="stat-pct" id="pct-surprised">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">😐 Neutral</span>
+          <div class="bar-track">
+            <div class="bar-fill neutral" id="bar-neutral"></div>
+          </div>
+          <span class="stat-pct" id="pct-neutral">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">😨 Fearful</span>
+          <div class="bar-track">
+            <div class="bar-fill fearful" id="bar-fearful"></div>
+          </div>
+          <span class="stat-pct" id="pct-fearful">0%</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">🤢 Disgusted</span>
+          <div class="bar-track">
+            <div class="bar-fill disgusted" id="bar-disgusted"></div>
+          </div>
+          <span class="stat-pct" id="pct-disgusted">0%</span>
+        </div>
+      </div>
     </div>
   </div>
 </body>
