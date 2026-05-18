@@ -15,7 +15,36 @@ const EMOTION_LABELS = {
 
 const STATS_EMOTIONS = ["happy", "sad", "angry", "surprised", "neutral", "fearful", "disgusted"];
 
-/* ── Audio ─────────────────────────────────────────────── */
+/* ── Speech Synthesis (realistic human sounds) ──────────── */
+
+let preferredVoice = null;
+
+function loadVoice() {
+  const pick = () => {
+    const voices = speechSynthesis.getVoices();
+    // Prefer a natural-sounding English voice
+    preferredVoice =
+      voices.find(v => /Google|Neural|Natural|Premium|Samantha|Karen|Daniel/i.test(v.name) && /en/i.test(v.lang)) ||
+      voices.find(v => /en/i.test(v.lang)) ||
+      voices[0] ||
+      null;
+  };
+  pick();
+  speechSynthesis.addEventListener("voiceschanged", pick);
+}
+
+function speak(text, { rate = 1, pitch = 1, volume = 1 } = {}) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  if (preferredVoice) utter.voice = preferredVoice;
+  utter.rate   = rate;
+  utter.pitch  = pitch;
+  utter.volume = volume;
+  speechSynthesis.speak(utter);
+}
+
+/* ── Synth audio fallback for subtle emotions ───────────── */
 let audioCtx = null;
 
 function getAudioContext() {
@@ -23,7 +52,7 @@ function getAudioContext() {
   return audioCtx;
 }
 
-function playTone(frequency, type, duration, gainValue = 0.4, startTime = 0) {
+function playTone(frequency, type, duration, gainValue = 0.35, startTime = 0) {
   const ctx  = getAudioContext();
   const osc  = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -37,29 +66,36 @@ function playTone(frequency, type, duration, gainValue = 0.4, startTime = 0) {
   osc.stop(ctx.currentTime + startTime + duration);
 }
 
-function playGlide(startFreq, endFreq, type, duration, gainValue = 0.35) {
-  const ctx  = getAudioContext();
-  const osc  = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.type = type;
-  osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
-  osc.frequency.linearRampToValueAtTime(endFreq, ctx.currentTime + duration);
-  gain.gain.setValueAtTime(gainValue, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + duration);
-}
-
+/* ── Emotion sound map ──────────────────────────────────── */
 const EMOTION_SOUNDS = {
-  happy()     { [[523,0],[659,0.12],[784,0.24],[1047,0.36]].forEach(([f,t]) => playTone(f,"sine",0.35,0.4,t)); },
-  sad()       { [[440,0],[349,0.3],[262,0.65]].forEach(([f,t]) => playTone(f,"sine",0.55,0.3,t)); },
-  surprised() { playGlide(200,1200,"sine",0.25,0.45); setTimeout(()=>playTone(1200,"sine",0.18,0.25),260); },
-  angry()     { playTone(110,"sawtooth",0.15,0.5); setTimeout(()=>playTone(165,"sawtooth",0.15,0.15),160); setTimeout(()=>playTone(110,"sawtooth",0.15,0.15),300); },
-  fearful()   { [0,0.08,0.16,0.24,0.32].forEach(t=>playTone(180,"sine",0.07,0.28,t)); },
-  disgusted() { playTone(320,"triangle",0.35,0.35); setTimeout(()=>playTone(210,"triangle",0.35,0.35),200); setTimeout(()=>playTone(150,"sawtooth",0.2,0.3),400); },
-  neutral()   { playTone(440,"sine",0.4,0.25); },
+  happy() {
+    // Real laugh: "ha ha ha ha!" spoken fast + high pitch
+    speak("ha ha ha ha ha!", { rate: 1.5, pitch: 1.8, volume: 1 });
+  },
+  sad() {
+    // Human sigh: slow exhale-like "ohhhh" at low pitch
+    speak("oh... hmm...", { rate: 0.55, pitch: 0.55, volume: 0.9 });
+  },
+  surprised() {
+    // Sharp gasp: clipped "oh!" very fast, high pitch
+    speak("oh!", { rate: 1.8, pitch: 2.0, volume: 1 });
+  },
+  angry() {
+    // Frustrated growl/huff: "grr" low and slow
+    speak("grr! ugh!", { rate: 0.75, pitch: 0.4, volume: 1 });
+  },
+  fearful() {
+    // Scared murmur — trembling "oh no oh no"
+    speak("oh no... oh no...", { rate: 1.1, pitch: 1.5, volume: 0.85 });
+  },
+  disgusted() {
+    // Repulsed "ugh" — low, drawn-out
+    speak("ugh...", { rate: 0.7, pitch: 0.5, volume: 0.9 });
+  },
+  neutral() {
+    // Subtle soft "mm" acknowledgement tone
+    playTone(440, "sine", 0.35, 0.18);
+  },
 };
 
 /* ── Theme ─────────────────────────────────────────────── */
@@ -70,7 +106,7 @@ function applyTheme(emotion) {
   document.body.classList.add(`theme-${emotion}`);
 }
 
-/* ── Stats bars ────────────────────────────────────────── */
+/* ── Stats bars ─────────────────────────────────────────── */
 function updateStats(expressions) {
   STATS_EMOTIONS.forEach(emotion => {
     const pct   = Math.round((expressions[emotion] || 0) * 100);
@@ -90,7 +126,7 @@ function clearStats() {
   });
 }
 
-/* ── Emotion state ─────────────────────────────────────── */
+/* ── Emotion state ──────────────────────────────────────── */
 let lastEmotion = null;
 
 function onEmotionChange(emotion, expressions) {
@@ -106,7 +142,7 @@ function onEmotionChange(emotion, expressions) {
   if (fn) { try { fn(); } catch (e) { console.error("Audio error:", e); } }
 }
 
-/* ── Face API ──────────────────────────────────────────── */
+/* ── Face API ───────────────────────────────────────────── */
 async function loadModels() {
   emotionText.innerText = "Loading models...";
   await Promise.all([
@@ -155,8 +191,9 @@ function runDetection() {
   }, 200);
 }
 
-/* ── Boot ──────────────────────────────────────────────── */
+/* ── Boot ───────────────────────────────────────────────── */
 (async () => {
+  loadVoice();
   await loadModels();
   await startCamera();
   runDetection();
