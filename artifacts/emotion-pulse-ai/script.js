@@ -198,14 +198,23 @@ function runDetection() {
 
 /* ── Boot ───────────────────────────────────────────────── */
 async function startApp() {
-  startBtn.style.display = "none";
-  video.style.display    = "block";
-  await loadModels();
-  await startCamera();
-  runDetection();
+  try {
+    startBtn.style.display = "none";
+    video.style.display    = "block";
+    emotionText.innerText  = "Initializing AI Models...";
+    await loadModels();
+    emotionText.innerText  = "Models loaded! Starting webcam...";
+    await startCamera();
+    runDetection();
+  } catch (error) {
+    console.error("Initialization failed:", error);
+    emotionText.innerText = "Error loading models.";
+  }
 }
 
-startBtn.addEventListener("click", () => {
-  unlockAudio();
-  startApp();
-});
+if (startBtn) {
+  startBtn.addEventListener("click", () => {
+    unlockAudio();
+    startApp();
+  });
+}
