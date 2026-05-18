@@ -15,90 +15,94 @@ const EMOTION_LABELS = {
 
 const STATS_EMOTIONS = ["happy", "sad", "angry", "surprised", "neutral", "fearful", "disgusted"];
 
-/* ── Speech Synthesis (realistic human sounds) ──────────── */
-
-let preferredVoice = null;
-
-function loadVoice() {
-  const pick = () => {
-    const voices = speechSynthesis.getVoices();
-    // Prefer a natural-sounding English voice
-    preferredVoice =
-      voices.find(v => /Google|Neural|Natural|Premium|Samantha|Karen|Daniel/i.test(v.name) && /en/i.test(v.lang)) ||
-      voices.find(v => /en/i.test(v.lang)) ||
-      voices[0] ||
-      null;
-  };
-  pick();
-  speechSynthesis.addEventListener("voiceschanged", pick);
-}
-
-function speak(text, { rate = 1, pitch = 1, volume = 1 } = {}) {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  if (preferredVoice) utter.voice = preferredVoice;
-  utter.rate   = rate;
-  utter.pitch  = pitch;
-  utter.volume = volume;
-  speechSynthesis.speak(utter);
-}
-
-/* ── Synth audio fallback for subtle emotions ───────────── */
+/* ── Web Audio ──────────────────────────────────────────── */
 let audioCtx = null;
+let audioUnlocked = false;
 
-function getAudioContext() {
+function getCtx() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   return audioCtx;
 }
 
-function playTone(frequency, type, duration, gainValue = 0.35, startTime = 0) {
-  const ctx  = getAudioContext();
-  const osc  = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+// Unlock AudioContext on first user interaction (required by browsers)
+function unlockAudio() {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  const ctx = getCtx();
+  if (ctx.state === "suspended") ctx.resume();
+}
+document.addEventListener("click",     unlockAudio, { once: true });
+document.addEventListener("touchstart", unlockAudio, { once: true });
+document.addEventListener("keydown",   unlockAudio, { once: true });
+
+function beep({ freq = 440, type = "sine", duration = 0.15, gain = 0.4, start = 0 } = {}) {
+  if (!audioUnlocked) return;
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env);
+  env.connect(ctx.destination);
   osc.type = type;
-  osc.frequency.setValueAtTime(frequency, ctx.currentTime + startTime);
-  gain.gain.setValueAtTime(gainValue, ctx.currentTime + startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startTime + duration);
-  osc.start(ctx.currentTime + startTime);
-  osc.stop(ctx.currentTime + startTime + duration);
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+  env.gain.setValueAtTime(gain, ctx.currentTime + start);
+  env.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
+  osc.start(ctx.currentTime + start);
+  osc.stop(ctx.currentTime + start + duration + 0.01);
 }
 
-/* ── Emotion sound map ──────────────────────────────────── */
+function sweep({ startFreq, endFreq, type = "sine", duration = 0.3, gain = 0.4 } = {}) {
+  if (!audioUnlocked) return;
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.connect(env);
+  env.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+  env.gain.setValueAtTime(gain, ctx.currentTime);
+  env.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + duration + 0.01);
+}
+
+/* ── Emotion sounds (arcade-style synth) ────────────────── */
 const EMOTION_SOUNDS = {
   happy() {
-    // Real laugh: "ha ha ha ha!" spoken fast + high pitch
-    speak("ha ha ha ha ha!", { rate: 1.5, pitch: 1.8, volume: 1 });
+    // Cheerful double-beep — two quick high notes
+    beep({ freq: 880, type: "sine", duration: 0.12, gain: 0.4, start: 0 });
+    beep({ freq: 1100, type: "sine", duration: 0.12, gain: 0.4, start: 0.15 });
   },
   sad() {
-    // Human sigh: slow exhale-like "ohhhh" at low pitch
-    speak("oh... hmm...", { rate: 0.55, pitch: 0.55, volume: 0.9 });
+    // Single descending low tone
+    sweep({ startFreq: 400, endFreq: 180, type: "sine", duration: 0.55, gain: 0.35 });
   },
   surprised() {
-    // Sharp gasp: clipped "oh!" very fast, high pitch
-    speak("oh!", { rate: 1.8, pitch: 2.0, volume: 1 });
+    // Quick upward laser/zap sweep
+    sweep({ startFreq: 200, endFreq: 1400, type: "sine", duration: 0.22, gain: 0.45 });
   },
   angry() {
-    // Frustrated growl/huff: "grr" low and slow
-    speak("grr! ugh!", { rate: 0.75, pitch: 0.4, volume: 1 });
+    // Low buzzing sawtooth burst
+    beep({ freq: 120, type: "sawtooth", duration: 0.3, gain: 0.45 });
   },
   fearful() {
-    // Scared murmur — trembling "oh no oh no"
-    speak("oh no... oh no...", { rate: 1.1, pitch: 1.5, volume: 0.85 });
+    // Rapid low tremolo pulses
+    [0, 0.09, 0.18, 0.27].forEach(t =>
+      beep({ freq: 200, type: "sine", duration: 0.07, gain: 0.3, start: t })
+    );
   },
   disgusted() {
-    // Repulsed "ugh" — low, drawn-out
-    speak("ugh...", { rate: 0.7, pitch: 0.5, volume: 0.9 });
+    // Descending dissonant blip pair
+    beep({ freq: 330, type: "triangle", duration: 0.18, gain: 0.35, start: 0 });
+    beep({ freq: 180, type: "triangle", duration: 0.22, gain: 0.3,  start: 0.2 });
   },
   neutral() {
-    // Subtle soft "mm" acknowledgement tone
-    playTone(440, "sine", 0.35, 0.18);
+    // Very soft single blip
+    beep({ freq: 520, type: "sine", duration: 0.1, gain: 0.15 });
   },
 };
 
-/* ── Theme ─────────────────────────────────────────────── */
+/* ── Theme ──────────────────────────────────────────────── */
 const THEME_CLASSES = Object.keys(EMOTION_LABELS).map(e => `theme-${e}`);
 
 function applyTheme(emotion) {
@@ -135,7 +139,6 @@ function onEmotionChange(emotion, expressions) {
 
   if (emotion === lastEmotion) return;
   lastEmotion = emotion;
-
   applyTheme(emotion);
 
   const fn = EMOTION_SOUNDS[emotion];
@@ -158,6 +161,7 @@ async function startCamera() {
     video.srcObject = stream;
     await new Promise(resolve => (video.onloadedmetadata = resolve));
     emotionText.innerText = "Detecting Emotion...";
+    unlockAudio(); // camera click counts as user interaction
   } catch (error) {
     console.error(error);
     emotionText.innerText = "Camera access denied!";
@@ -193,7 +197,6 @@ function runDetection() {
 
 /* ── Boot ───────────────────────────────────────────────── */
 (async () => {
-  loadVoice();
   await loadModels();
   await startCamera();
   runDetection();
