@@ -1,7 +1,7 @@
 const video       = document.getElementById("video");
 const emotionText = document.getElementById("emotionText");
 
-const MODEL_URL = "/models";
+const MODEL_URL = "./models";
 
 const EMOTION_LABELS = {
   happy:     "😊 Happy",
