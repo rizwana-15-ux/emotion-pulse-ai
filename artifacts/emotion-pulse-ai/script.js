@@ -1,3 +1,4 @@
+const startBtn    = document.getElementById("startBtn");
 const video       = document.getElementById("video");
 const emotionText = document.getElementById("emotionText");
 
@@ -196,8 +197,15 @@ function runDetection() {
 }
 
 /* ── Boot ───────────────────────────────────────────────── */
-(async () => {
+async function startApp() {
+  startBtn.style.display = "none";
+  video.style.display    = "block";
   await loadModels();
   await startCamera();
   runDetection();
-})();
+}
+
+startBtn.addEventListener("click", () => {
+  unlockAudio();
+  startApp();
+});
